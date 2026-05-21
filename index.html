@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="th" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 ระบบเช็คชื่อนักเรียน</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.5/sweetalert2.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+<style>
+:root {
+  --primary: #1e40af;
+  --primary-light: #3b82f6;
+  --secondary: #0f766e;
+  --accent: #f59e0b;
+  --danger: #dc2626;
+  --success: #16a34a;
+  --warning: #d97706;
+  --bg: #f0f4ff;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --shadow: 0 4px 24px rgba(30,64,175,0.10);
+  --radius: 16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+body.ar-mode{font-family:'Amiri',serif;direction:rtl;}
+.ar-mode .ar-hide{display:none}
+.ar-mode .ar-show{display:inline}
+.th-show{display:inline}
+.ar-show{display:none}
+.ar-mode .th-show{display:none}
+.ar-mode .ar-show{display:inline}
+
+/* Header */
+.header{background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);color:#fff;padding:18px 24px;box-shadow:0 4px 20px rgba(30,64,175,0.3);position:sticky;top:0;z-index:100;}
+.header h1{font-size:1.5rem;font-weight:800;letter-spacing:0.5px;}
+.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;animation:pulse 2s infinite;}
+.dot-green{background:#22c55e;box-shadow:0 0 6px #22c55e;}
+.dot-red{background:#ef4444;box-shadow:0 0 6px #ef4444;}
+.dot-yellow{background:#eab308;box-shadow:0 0 6px #eab308;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* Cards */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:20px;border:1px solid var(--border);}
+.section-title{font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px;}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:10px;font-size:0.88rem;font-weight:600;cursor:pointer;border:none;transition:all 0.2s;font-family:inherit;}
+.btn-primary{background:linear-gradient(135deg,#1e40af,#3b82f6);color:#fff;box-shadow:0 2px 8px rgba(59,130,246,0.3);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(59,130,246,0.4);}
+.btn-success{background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;box-shadow:0 2px 8px rgba(34,197,94,0.3);}
+.btn-success:hover{transform:translateY(-1px);}
+.btn-warning{background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff;}
+.btn-danger{background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;}
+.btn-info{background:linear-gradient(135deg,#0e7490,#06b6d4);color:#fff;}
+.btn-secondary{background:linear-gradient(135deg,#475569,#94a3b8);color:#fff;}
+.btn-outline{background:transparent;border:1.5px solid var(--primary);color:var(--primary);}
+.btn-sm{padding:5px 12px;font-size:0.8rem;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none!important;}
+
+/* Form */
+.form-group{margin-bottom:12px;}
+.form-label{display:block;font-size:0.85rem;font-weight:600;color:var(--text);margin-bottom:4px;}
+.form-control{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:0.9rem;font-family:inherit;transition:border 0.2s;background:#fff;color:var(--text);}
+.form-control:focus{outline:none;border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(59,130,246,0.15);}
+select.form-control{cursor:pointer;}
+
+/* Table */
+.table-wrap{overflow-x:auto;max-height:380px;overflow-y:auto;border-radius:10px;}
+.data-table{width:100%;border-collapse:collapse;font-size:0.85rem;}
+.data-table th{background:linear-gradient(135deg,#1e40af,#3b82f6);color:#fff;padding:10px 12px;text-align:left;position:sticky;top:0;z-index:2;font-weight:600;}
+.data-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.data-table tr:hover td{background:#f8faff;}
+.ar-mode .data-table th,.ar-mode .data-table td{text-align:right;}
+
+/* Status badges */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.78rem;font-weight:600;}
+.badge-present{background:#dcfce7;color:#15803d;}
+.badge-absent{background:#fee2e2;color:#991b1b;}
+.badge-late{background:#fef9c3;color:#854d0e;}
+.badge-sick{background:#ede9fe;color:#5b21b6;}
+.badge-leave{background:#dbeafe;color:#1d4ed8;}
+.badge-home{background:#ffedd5;color:#9a3412;}
+
+/* Tabs */
+.tab-bar{display:flex;gap:4px;background:#e2e8f0;padding:4px;border-radius:12px;margin-bottom:18px;overflow-x:auto;}
+.tab-btn{padding:8px 16px;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text-muted);transition:all 0.2s;white-space:nowrap;font-family:inherit;}
+.tab-btn.active{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(30,64,175,0.15);}
+
+/* Login overlay */
+#adminLoginOverlay{position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);}
+.login-card{background:#fff;border-radius:20px;padding:36px;width:340px;box-shadow:0 20px 60px rgba(0,0,0,0.3);}
+.login-logo{text-align:center;font-size:3rem;margin-bottom:8px;}
+.login-title{text-align:center;font-size:1.3rem;font-weight:800;color:var(--primary);margin-bottom:4px;}
+
+/* Spinner animation */
+.spin{animation:spin 1s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Lottery animation */
+#lotteryDisplay{background:linear-gradient(135deg,#1e40af,#0f766e);border-radius:20px;padding:28px;text-align:center;color:#fff;margin-top:16px;}
+.lottery-number{font-size:3rem;font-weight:800;line-height:1;}
+.lottery-name{font-size:1.4rem;font-weight:600;margin-top:8px;}
+@keyframes lotteryAnim{0%{opacity:0;transform:scale(0.8)}100%{opacity:1;transform:scale(1)}}
+.lottery-reveal{animation:lotteryAnim 0.3s ease-out;}
+
+/* Responsive grid */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+@media(max-width:768px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr!important;}}
+@media(max-width:1024px){.grid-3{grid-template-columns:1fr 1fr;}.grid-4{grid-template-columns:1fr 1fr;}}
+
+/* Stat card */
+.stat-card{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border);text-align:center;}
+.stat-number{font-size:2rem;font-weight:800;color:var(--primary);}
+.stat-label{font-size:0.82rem;color:var(--text-muted);margin-top:4px;}
+
+/* Sidebar nav on desktop */
+.app-wrap{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 68px);}
+.sidebar{background:#fff;border-right:1px solid var(--border);padding:16px;position:sticky;top:68px;height:calc(100vh - 68px);overflow-y:auto;}
+.sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;cursor:pointer;font-size:0.9rem;font-weight:500;color:var(--text-muted);transition:all 0.2s;margin-bottom:2px;}
+.sidebar .nav-item:hover{background:#f0f4ff;color:var(--primary);}
+.sidebar .nav-item.active{background:linear-gradient(135deg,#eff6ff,#dbeafe);color:var(--primary);font-weight:700;}
+@media(max-width:768px){.app-wrap{grid-template-columns:1fr;}.sidebar{display:none;}}
+.main-content{padding:20px;max-width:1200px;}
+
+/* Alert colors */
+.alert{padding:10px 16px;border-radius:10px;font-size:0.88rem;margin-bottom:12px;}
+.alert-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;}
+.alert-success{background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;}
+.alert-warning{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+.alert-error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;}
+
+/* Footer */
+footer{text-align:center;padding:18px;color:var(--text-muted);font-size:0.8rem;background:#fff;border-top:1px solid var(--border);margin-top:auto;}
+.ar-mode footer span.th-text{display:none}
+</style>
+</head>
+<body>
+
+<!-- Admin Login Overlay -->
+<div id="adminLoginOverlay">
+  <div class="login-card">
+    <div class="login-logo">📚</div>
+    <div class="login-title th-show">เข้าสู่ระบบ</div>
+    <div class="login-title ar-show" style="display:none">تسجيل الدخول</div>
+    <p style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin-bottom:20px;" class="th-show">ระบบเช็คชื่อนักเรียน</p>
+    <div class="form-group">
+      <label class="form-label th-show">ชื่อผู้ใช้</label>
+      <input type="text" id="loginUser" class="form-control" placeholder="admin" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label th-show">รหัสผ่าน</label>
+      <input type="password" id="loginPass" class="form-control" placeholder="••••" id="loginPass">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="doLogin()">
+      <span class="th-show">🔐 เข้าสู่ระบบแอดมิน</span>
+    </button>
+    <div style="margin-top:12px;text-align:center;">
+      <button class="btn btn-outline btn-sm" onclick="loginAsGuest()">
+        <span class="th-show">👁️ เข้าชมแบบผู้เยี่ยมชม</span>
+      </button>
+    </div>
+    <div id="loginError" class="alert alert-error" style="display:none;margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <h1 id="headerTitle">📚 ระบบเช็คชื่อนักเรียน</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;font-size:0.85rem;">
+        <span class="status-dot" id="statusDot" style="background:#eab308;box-shadow:0 0 6px #eab308;"></span>
+        <span id="statusText">กำลังโหลด...</span>
+      </div>
+      <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="toggleLang()" id="langBtn">🌐 AR</button>
+      <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="logout()" id="logoutBtn">🚪 ออกจากระบบ</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+    <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="testConnection()">🔗 <span class="th-show">ทดสอบการเชื่อมต่อ</span></button>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="loadFromSheet()">📥 <span class="th-show">โหลดข้อมูลจาก Google Sheet</span></button>
+  </div>
+</div>
+
+<!-- App Layout -->
+<div class="app-wrap">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div style="font-size:0.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding:0 8px;">เมนูหลัก</div>
+    <div class="nav-item active" onclick="showSection('students')" id="nav-students">👨‍🎓 <span class="th-show">จัดการนักเรียน</span></div>
+    <div class="nav-item" onclick="showSection('attendance')" id="nav-attendance">✅ <span class="th-show">บันทึกการมาเรียน</span></div>
+    <div class="nav-item" onclick="showSection('history')" id="nav-history">🔍 <span class="th-show">ค้นหาประวัติ</span></div>
+    <div class="nav-item" onclick="showSection('stats')" id="nav-stats">📊 <span class="th-show">สรุปสถิติ</span></div>
+    <div class="nav-item" onclick="showSection('charts')" id="nav-charts">📈 <span class="th-show">กราฟข้อมูล</span></div>
+    <div class="nav-item" onclick="showSection('sync')" id="nav-sync">🔄 <span class="th-show">สถานะซิงค์</span></div>
+    <div style="margin-top:16px;padding:0 4px;">
+      <div style="font-size:0.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding:0 4px;">ดาวน์โหลด</div>
+      <button class="btn btn-danger btn-sm" style="width:100%;justify-content:center;margin-bottom:6px;" onclick="downloadPDF()">📄 PDF</button>
+      <button class="btn btn-success btn-sm" style="width:100%;justify-content:center;" onclick="downloadCSV()">📊 Excel/CSV</button>
+    </div>
+    <div style="margin-top:16px;padding:8px;background:#f8faff;border-radius:10px;font-size:0.8rem;color:var(--text-muted);">
+      <div id="sidebarRole">👤 ผู้เยี่ยมชม</div>
+      <div id="sidebarSync" style="margin-top:4px;">🕐 ยังไม่ได้ซิงค์</div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- STUDENTS SECTION -->
+    <div id="section-students">
+      <!-- Add Room -->
+      <div class="card" id="adminStudentCard">
+        <div class="section-title">🏫 <span class="th-show">จัดการห้องเรียน</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div class="form-group" style="margin:0;flex:1;min-width:200px;">
+            <label class="form-label th-show">ชื่อห้องเรียนใหม่</label>
+            <input type="text" id="newRoomInput" class="form-control" placeholder="เช่น ม.1/1">
+          </div>
+          <button class="btn btn-primary" onclick="addRoom()">➕ <span class="th-show">เพิ่มห้อง</span></button>
+        </div>
+        <!-- Add Student Form -->
+        <div style="margin-top:18px;">
+          <div class="section-title" style="font-size:0.95rem;">👤 <span class="th-show">เพิ่มนักเรียน</span></div>
+          <div class="grid-2" style="grid-template-columns:1fr 1fr 2fr 1fr;gap:10px;" id="addStudentGrid">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label th-show">เลขที่</label>
+              <input type="number" id="sNo" class="form-control" placeholder="1">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label th-show">รหัสนักเรียน</label>
+              <input type="text" id="sId" class="form-control" placeholder="12345">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label th-show">ชื่อ-นามสกุล</label>
+              <input type="text" id="sName" class="form-control" placeholder="ชื่อ นามสกุล">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label th-show">ชั้น/ห้อง</label>
+              <select id="sRoom" class="form-control">
+                <option value="">-- เลือกห้อง --</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-success" style="margin-top:10px;" onclick="addStudent()">💾 <span class="th-show">เพิ่มนักเรียน</span></button>
+        </div>
+      </div>
+
+      <!-- Student List per Room -->
+      <div id="studentListArea"></div>
+    </div>
+
+    <!-- ATTENDANCE SECTION -->
+    <div id="section-attendance" style="display:none;">
+      <div class="card" id="adminAttendCard">
+        <div class="section-title">✅ <span class="th-show">บันทึกการมาเรียน</span></div>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">ห้องเรียน</label>
+            <select id="attRoom" class="form-control" onchange="loadAttendanceStudents()">
+              <option value="">-- เลือกห้อง --</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">วันที่</label>
+            <input type="date" id="attDate" class="form-control">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">สถานะ (ทั้งห้อง)</label>
+            <select id="attDefaultStatus" class="form-control">
+              <option value="มาเรียน">✅ มาเรียน</option>
+              <option value="ขาดเรียน">❌ ขาดเรียน</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-info btn-sm" style="margin-top:10px;" onclick="applyDefaultStatus()">⚡ <span class="th-show">ใช้สถานะนี้กับทุกคน</span></button>
+      </div>
+
+      <!-- Attendance Table -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div class="section-title" style="margin:0;">📋 <span class="th-show">รายชื่อนักเรียน</span></div>
+          <div id="attStats" style="display:flex;gap:8px;flex-wrap:wrap;font-size:0.82rem;"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="th-show">เลขที่</th>
+                <th class="th-show">รหัส</th>
+                <th class="th-show">ชื่อ-สกุล</th>
+                <th class="th-show">สถานะ</th>
+                <th class="th-show">หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceBody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="saveAttendance()" id="btnSaveAtt">💾 <span class="th-show">บันทึกรายการ</span></button>
+          <button class="btn btn-secondary" onclick="clearAttendance()">🗑️ <span class="th-show">ล้างข้อมูล</span></button>
+        </div>
+      </div>
+
+      <!-- Lottery -->
+      <div class="card" id="lotteryCard" style="display:none;">
+        <div class="section-title">🎲 <span class="th-show">สุ่มนักเรียน</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-warning" onclick="drawLottery()">🎯 <span class="th-show">สุ่มนักเรียน</span></button>
+          <button class="btn btn-secondary" onclick="resetLottery()">🔁 <span class="th-show">รีเซ็ตการสุ่ม</span></button>
+        </div>
+        <div id="lotteryStatus" style="margin-top:10px;font-size:0.85rem;color:var(--text-muted);"></div>
+        <div id="lotteryDisplay" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY SECTION -->
+    <div id="section-history" style="display:none;">
+      <div class="card">
+        <div class="section-title">🔍 <span class="th-show">ค้นหาประวัติการมาเรียน</span></div>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">ชื่อนักเรียน</label>
+            <input type="text" id="searchName" class="form-control" placeholder="ค้นหาชื่อ..." oninput="searchHistory()">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">วันที่เริ่มต้น</label>
+            <input type="date" id="searchDateFrom" class="form-control">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">วันที่สิ้นสุด</label>
+            <input type="date" id="searchDateTo" class="form-control">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">สถานะ</label>
+            <select id="searchStatus" class="form-control">
+              <option value="">ทั้งหมด</option>
+              <option value="มาเรียน">มาเรียน</option>
+              <option value="ขาดเรียน">ขาดเรียน</option>
+              <option value="มาสาย">มาสาย</option>
+              <option value="ลาป่วย">ลาป่วย</option>
+              <option value="ลากิจ">ลากิจ</option>
+              <option value="กลับบ้าน">กลับบ้าน</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="searchHistory()">🔍 <span class="th-show">ค้นหา</span></button>
+          <button class="btn btn-secondary btn-sm" onclick="clearSearch()">🗑️ <span class="th-show">ล้างการค้นหา</span></button>
+          <button class="btn btn-outline btn-sm" onclick="showAllHistory()">📋 <span class="th-show">แสดงทั้งหมด</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div class="section-title" style="margin:0;">📑 <span class="th-show">ผลการค้นหา</span></div>
+          <span id="historyCount" style="font-size:0.82rem;color:var(--text-muted);"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="th-show">ห้อง</th>
+                <th class="th-show">วันที่</th>
+                <th class="th-show">เลขที่</th>
+                <th class="th-show">รหัส</th>
+                <th class="th-show">ชื่อ-สกุล</th>
+                <th class="th-show">สถานะ</th>
+                <th class="th-show">หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS SECTION -->
+    <div id="section-stats" style="display:none;">
+      <div class="card">
+        <div class="section-title">📊 <span class="th-show">สรุปสถิติการมาเรียน</span></div>
+        <div class="grid-2" style="margin-bottom:16px;grid-template-columns:auto 1fr;align-items:end;gap:12px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label th-show">เลือกเดือน (สถิติรายเดือน)</label>
+            <input type="month" id="statsMonth" class="form-control" oninput="renderStats()">
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="renderStats()">🔄 <span class="th-show">อัปเดต</span></button>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card" style="margin:0;padding:14px;border:1px solid #bfdbfe;">
+            <div class="section-title" style="font-size:0.9rem;margin-bottom:10px;">📅 <span class="th-show">การมาเรียนวันนี้ (แต่ละห้อง)</span></div>
+            <div id="todayStats"></div>
+          </div>
+          <div class="card" style="margin:0;padding:14px;border:1px solid #bbf7d0;">
+            <div class="section-title" style="font-size:0.9rem;margin-bottom:10px;">📆 <span class="th-show">การมาเรียนเดือนนี้</span></div>
+            <div id="monthStats"></div>
+          </div>
+        </div>
+        <div class="card" style="margin:0;padding:14px;border:1px solid #fecaca;">
+          <div class="section-title" style="font-size:0.9rem;margin-bottom:10px;">❌ <span class="th-show">นักเรียนขาดเรียนวันนี้</span></div>
+          <div id="absentToday"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS SECTION -->
+    <div id="section-charts" style="display:none;">
+      <div class="card">
+        <div class="section-title">📈 <span class="th-show">กราฟเปรียบเทียบการมาเรียน</span></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="renderCharts('daily')">📅 <span class="th-show">รายวัน</span></button>
+          <button class="btn btn-info btn-sm" onclick="renderCharts('monthly')">📆 <span class="th-show">รายเดือน</span></button>
+        </div>
+        <div style="max-height:400px;position:relative;">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SYNC SECTION -->
+    <div id="section-sync" style="display:none;">
+      <div class="card">
+        <div class="section-title">🔄 <span class="th-show">สถานะการซิงค์</span></div>
+        <div class="grid-2">
+          <div class="stat-card">
+            <div id="syncGSheetStatus" class="stat-number" style="font-size:1.2rem;">—</div>
+            <div class="stat-label th-show">Google Sheet</div>
+          </div>
+          <div class="stat-card">
+            <div id="syncLastTime" class="stat-number" style="font-size:1rem;">—</div>
+            <div class="stat-label th-show">ซิงค์ล่าสุด</div>
+          </div>
+          <div class="stat-card">
+            <div id="syncStudents" class="stat-number">0</div>
+            <div class="stat-label th-show">นักเรียนทั้งหมด</div>
+          </div>
+          <div class="stat-card">
+            <div id="syncRecords" class="stat-number">0</div>
+            <div class="stat-label th-show">บันทึกทั้งหมด</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="loadFromSheet()">📥 <span class="th-show">ซิงค์จาก Google Sheet</span></button>
+          <button class="btn btn-success" onclick="pushToSheet()">📤 <span class="th-show">อัปโหลดไปยัง Google Sheet</span></button>
+        </div>
+        <div id="syncLog" style="margin-top:14px;max-height:200px;overflow-y:auto;font-size:0.82rem;background:#f8faff;border-radius:10px;padding:12px;"></div>
+      </div>
+    </div>
+
+  </div><!-- end main-content -->
+</div><!-- end app-wrap -->
+
+<footer>
+  <span>© 2026 ระบบเช็คชื่อนักเรียน | ผู้พัฒนา Jackie Dan - V.1</span>
+</footer>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxazfhUgwUEEnCgQOZgtx86RduHxAHHdJ8QIVOxP4IElT8ov4gGc9-X29gNoD-Ie17ZQA/exec';
+const SHEET_ID = '1kF3YO5L_GWI5CPK9yOieviF2r42i4Yx5tE5jPi5QuCA';
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = '5678';
+
+// ============================================================
+// STATE
+// ============================================================
+let isAdmin = false;
+let isArabic = false;
+let rooms = [];       // ['ม.1/1','ม.2/1',...]
+let students = [];    // [{no,id,name,room},...]
+let attendances = []; // [{room,date,studentId,studentNo,studentName,status,note},...]
+let lotteryPool = [];
+let lotteryDrawn = [];
+let mainChart = null;
+let lastSync = null;
+let connectionStatus = 'offline';
+
+// ============================================================
+// LOGIN
+// ============================================================
+function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if(u===ADMIN_USER && p===ADMIN_PASS){
+    isAdmin = true;
+    document.getElementById('adminLoginOverlay').style.display='none';
+    document.getElementById('sidebarRole').innerHTML='👑 แอดมิน';
+    updateAdminUI();
+    loadLocalData();
+    testConnection();
+    Swal.fire({icon:'success',title:'ยินดีต้อนรับ!',text:'เข้าสู่ระบบแอดมินสำเร็จ',timer:1500,showConfirmButton:false});
+  } else {
+    const el = document.getElementById('loginError');
+    el.textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+    el.style.display='block';
+  }
+}
+function loginAsGuest(){
+  isAdmin = false;
+  document.getElementById('adminLoginOverlay').style.display='none';
+  document.getElementById('sidebarRole').innerHTML='👁️ ผู้เยี่ยมชม';
+  updateAdminUI();
+  loadLocalData();
+  testConnection();
+}
+function logout(){
+  Swal.fire({title:'ออกจากระบบ?',icon:'question',showCancelButton:true,confirmButtonText:'ออก',cancelButtonText:'ยกเลิก'})
+  .then(r=>{if(r.isConfirmed){location.reload();}});
+}
+document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+function updateAdminUI(){
+  const adminEls = document.querySelectorAll('#adminStudentCard,#adminAttendCard');
+  adminEls.forEach(el=>{
+    el.style.display = isAdmin ? '' : 'none';
+  });
+  document.getElementById('logoutBtn').style.display = isAdmin ? '' : 'none';
+}
+
+// ============================================================
+// LANG TOGGLE
+// ============================================================
+function toggleLang(){
+  isArabic = !isArabic;
+  document.body.classList.toggle('ar-mode', isArabic);
+  document.documentElement.setAttribute('lang', isArabic?'ar':'th');
+  document.documentElement.setAttribute('dir', isArabic?'rtl':'ltr');
+  document.getElementById('langBtn').textContent = isArabic ? '🌐 TH' : '🌐 AR';
+  document.getElementById('headerTitle').textContent = isArabic ? '📚 نظام تسجيل الحضور' : '📚 ระบบเช็คชื่อนักเรียน';
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showSection(name){
+  const sections = ['students','attendance','history','stats','charts','sync'];
+  sections.forEach(s=>{
+    document.getElementById('section-'+s).style.display = s===name ? '' : 'none';
+    const nav = document.getElementById('nav-'+s);
+    if(nav) nav.classList.toggle('active', s===name);
+  });
+  if(name==='stats') renderStats();
+  if(name==='charts') renderCharts('daily');
+  if(name==='sync') renderSyncInfo();
+  if(name==='attendance') { setupAttDate(); populateAttRooms(); }
+}
+
+// ============================================================
+// LOCAL STORAGE
+// ============================================================
+function saveLocalData(){
+  localStorage.setItem('att_rooms', JSON.stringify(rooms));
+  localStorage.setItem('att_students', JSON.stringify(students));
+  localStorage.setItem('att_records', JSON.stringify(attendances));
+}
+function loadLocalData(){
+  rooms = JSON.parse(localStorage.getItem('att_rooms')||'[]');
+  students = JSON.parse(localStorage.getItem('att_students')||'[]');
+  attendances = JSON.parse(localStorage.getItem('att_records')||'[]');
+  if(rooms.length===0){ rooms=['ม.1/1','ม.2/1']; saveLocalData(); }
+  renderStudentList();
+  populateRoomSelects();
+}
+
+// ============================================================
+// ROOMS
+// ============================================================
+function addRoom(){
+  if(!isAdmin){alertAdmin();return;}
+  const v = document.getElementById('newRoomInput').value.trim();
+  if(!v){ toastWarn('กรุณากรอกชื่อห้องเรียน'); return; }
+  if(rooms.includes(v)){ toastWarn('มีห้องนี้อยู่แล้ว'); return; }
+  rooms.push(v);
+  saveLocalData();
+  document.getElementById('newRoomInput').value='';
+  populateRoomSelects();
+  renderStudentList();
+  toast('เพิ่มห้อง '+v+' สำเร็จ');
+}
+function populateRoomSelects(){
+  ['sRoom','attRoom'].forEach(id=>{
+    const sel = document.getElementById(id);
+    if(!sel) return;
+    const cur = sel.value;
+    sel.innerHTML='<option value="">-- เลือกห้อง --</option>';
+    rooms.forEach(r=>{ const o=document.createElement('option'); o.value=r; o.textContent=r; sel.appendChild(o); });
+    if(cur) sel.value=cur;
+  });
+}
+
+// ============================================================
+// STUDENTS
+// ============================================================
+function addStudent(){
+  if(!isAdmin){alertAdmin();return;}
+  const no = parseInt(document.getElementById('sNo').value);
+  const id = document.getElementById('sId').value.trim();
+  const name = document.getElementById('sName').value.trim();
+  const room = document.getElementById('sRoom').value;
+  if(!no||!id||!name||!room){ toastWarn('กรุณากรอกข้อมูลให้ครบถ้วน'); return; }
+  if(students.find(s=>s.id===id)){ toastWarn('รหัสนักเรียนนี้มีอยู่แล้ว'); return; }
+  students.push({no,id,name,room});
+  students.sort((a,b)=>{ if(a.room<b.room)return -1; if(a.room>b.room)return 1; return a.no-b.no; });
+  saveLocalData();
+  ['sNo','sId','sName'].forEach(x=>document.getElementById(x).value='');
+  renderStudentList();
+  toast('เพิ่มนักเรียน '+name+' สำเร็จ');
+}
+function deleteStudent(id){
+  if(!isAdmin){alertAdmin();return;}
+  const s = students.find(x=>x.id===id);
+  Swal.fire({title:'ยืนยันการลบ',text:'ลบ '+s.name+' ออกจากระบบ?',icon:'warning',showCancelButton:true,confirmButtonColor:'#dc2626',confirmButtonText:'ลบ',cancelButtonText:'ยกเลิก'})
+  .then(r=>{
+    if(r.isConfirmed){
+      students = students.filter(x=>x.id!==id);
+      saveLocalData(); renderStudentList(); toast('ลบนักเรียนแล้ว');
+    }
+  });
+}
+function showHistory(id){
+  const s = students.find(x=>x.id===id);
+  const recs = attendances.filter(a=>a.studentId===id).sort((a,b)=>b.date.localeCompare(a.date));
+  const counts = {};
+  const statuses=['มาเรียน','ขาดเรียน','มาสาย','ลาป่วย','ลากิจ','กลับบ้าน'];
+  statuses.forEach(st=>counts[st]=0);
+  recs.forEach(r=>{ if(counts[r.status]!==undefined) counts[r.status]++; });
+  let html = `<div style="text-align:left;max-height:400px;overflow-y:auto;">
+    <p style="font-size:0.9rem;color:#64748b;margin-bottom:12px;">ห้อง: <b>${s.room}</b> | รหัส: <b>${s.id}</b></p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+      ${statuses.map(st=>`<span class="badge badge-${getBadgeClass(st)}">${st}: ${counts[st]}</span>`).join('')}
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+      <thead><tr style="background:#eff6ff;"><th style="padding:7px;border:1px solid #dbeafe;text-align:left;">วันที่</th><th style="padding:7px;border:1px solid #dbeafe;">สถานะ</th><th style="padding:7px;border:1px solid #dbeafe;">หมายเหตุ</th></tr></thead>
+      <tbody>${recs.map(r=>`<tr><td style="padding:6px;border:1px solid #e2e8f0;">${r.date}</td><td style="padding:6px;border:1px solid #e2e8f0;text-align:center;"><span class="badge badge-${getBadgeClass(r.status)}">${r.status}</span></td><td style="padding:6px;border:1px solid #e2e8f0;">${r.note||''}</td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;padding:12px;color:#94a3b8;">ไม่มีข้อมูล</td></tr>'}</tbody>
+    </table>
+  </div>`;
+  Swal.fire({title:'📋 ประวัติ: '+s.name,html,width:600,confirmButtonText:'ปิด',confirmButtonColor:'#1e40af'});
+}
+function getBadgeClass(status){
+  const m={'มาเรียน':'present','ขาดเรียน':'absent','มาสาย':'late','ลาป่วย':'sick','ลากิจ':'leave','กลับบ้าน':'home'};
+  return m[status]||'present';
+}
+
+let studentSearchQuery = '';
+function renderStudentList(){
+  const area = document.getElementById('studentListArea');
+  area.innerHTML = '';
+  rooms.forEach(room=>{
+    const list = students.filter(s=>s.room===room).sort((a,b)=>a.no-b.no);
+    const searchId = 'search_'+room.replace(/[^a-zA-Z0-9]/g,'_');
+    const countId = 'count_'+room.replace(/[^a-zA-Z0-9]/g,'_');
+    const tbId = 'tb_'+room.replace(/[^a-zA-Z0-9]/g,'_');
+    const card = document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div class="section-title" style="margin:0;">🏫 ${room}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="text" class="form-control" style="width:200px;" placeholder="🔍 ค้นหาชื่อ/รหัส/เลขที่" oninput="filterStudentTable(this,'${tbId}','${countId}')" id="${searchId}">
+          <span id="${countId}" style="font-size:0.82rem;color:var(--text-muted);">ทั้งหมด ${list.length} คน</span>
+          ${isAdmin?`<button class="btn btn-danger btn-sm" onclick="deleteRoom('${room}')">🗑️ ลบห้อง</button>`:''}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>เลขที่</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>ชั้น</th><th>จัดการ</th>
+          </tr></thead>
+          <tbody id="${tbId}">
+            ${list.map(s=>`<tr data-search="${s.no} ${s.id} ${s.name} ${s.room}">
+              <td>${s.no}</td><td>${s.id}</td><td>${s.name}</td><td>${s.room}</td>
+              <td>
+                <button class="btn btn-info btn-sm" onclick="showHistory('${s.id}')">📊 ประวัติ</button>
+                ${isAdmin?`<button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">🗑️ ลบ</button>`:''}
+              </td>
+            </tr>`).join('')||'<tr><td colspan="5" style="text-align:center;padding:14px;color:#94a3b8;">ไม่มีนักเรียน</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    area.appendChild(card);
+  });
+}
+function filterStudentTable(input, tbId, countId){
+  const q = input.value.toLowerCase();
+  const rows = document.querySelectorAll(`#${tbId} tr`);
+  let shown=0;
+  rows.forEach(row=>{
+    const data=(row.dataset.search||'').toLowerCase();
+    const show=!q||data.includes(q);
+    row.style.display=show?'':'none';
+    if(show)shown++;
+  });
+  const total=rows.length;
+  document.getElementById(countId).textContent=`แสดง ${shown}/${total} คน`;
+}
+function deleteRoom(room){
+  if(!isAdmin){alertAdmin();return;}
+  Swal.fire({title:'ลบห้อง '+room+'?',text:'ข้อมูลนักเรียนในห้องนี้จะถูกลบทั้งหมด',icon:'warning',showCancelButton:true,confirmButtonColor:'#dc2626',confirmButtonText:'ลบ',cancelButtonText:'ยกเลิก'})
+  .then(r=>{
+    if(r.isConfirmed){
+      rooms = rooms.filter(x=>x!==room);
+      students = students.filter(s=>s.room!==room);
+      saveLocalData(); populateRoomSelects(); renderStudentList(); toast('ลบห้องแล้ว');
+    }
+  });
+}
+
+// ============================================================
+// ATTENDANCE
+// ============================================================
+function setupAttDate(){
+  document.getElementById('attDate').value = new Date().toISOString().split('T')[0];
+}
+function populateAttRooms(){
+  const sel = document.getElementById('attRoom');
+  sel.innerHTML='<option value="">-- เลือกห้อง --</option>';
+  rooms.forEach(r=>{ const o=document.createElement('option'); o.value=r; o.textContent=r; sel.appendChild(o); });
+}
+function loadAttendanceStudents(){
+  const room = document.getElementById('attRoom').value;
+  const date = document.getElementById('attDate').value;
+  const body = document.getElementById('attendanceBody');
+  if(!room){ body.innerHTML='<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:16px;">กรุณาเลือกห้องเรียน</td></tr>'; return; }
+  const list = students.filter(s=>s.room===room).sort((a,b)=>a.no-b.no);
+  if(list.length===0){ body.innerHTML='<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:16px;">ไม่มีนักเรียนในห้องนี้</td></tr>'; return; }
+  body.innerHTML = list.map(s=>{
+    const existing = attendances.find(a=>a.studentId===s.id&&a.date===date&&a.room===room);
+    const st = existing?.status||'มาเรียน';
+    const nt = existing?.note||'';
+    return `<tr>
+      <td>${s.no}</td><td>${s.id}</td><td>${s.name}</td>
+      <td>
+        <select class="form-control" style="min-width:120px;" id="st_${s.id}">
+          ${['มาเรียน','ขาดเรียน','มาสาย','ลาป่วย','ลากิจ','กลับบ้าน'].map(x=>`<option value="${x}" ${x===st?'selected':''}>${x}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="text" class="form-control" style="min-width:120px;" id="nt_${s.id}" value="${nt}" placeholder="หมายเหตุ"></td>
+    </tr>`;
+  }).join('');
+  updateAttStats(room, date);
+}
+function applyDefaultStatus(){
+  const room = document.getElementById('attRoom').value;
+  if(!room){toastWarn('กรุณาเลือกห้องก่อน');return;}
+  const def = document.getElementById('attDefaultStatus').value;
+  const list = students.filter(s=>s.room===room);
+  list.forEach(s=>{ const el=document.getElementById('st_'+s.id); if(el)el.value=def; });
+}
+function updateAttStats(room,date){
+  const list = students.filter(s=>s.room===room);
+  if(list.length===0){document.getElementById('attStats').innerHTML='';return;}
+  const counts={มาเรียน:0,ขาดเรียน:0,มาสาย:0,ลาป่วย:0,ลากิจ:0,กลับบ้าน:0};
+  list.forEach(s=>{
+    const el=document.getElementById('st_'+s.id);
+    const st=el?el.value:'มาเรียน';
+    if(counts[st]!==undefined)counts[st]++;
+  });
+  document.getElementById('attStats').innerHTML=Object.entries(counts).filter(([,v])=>v>0)
+    .map(([k,v])=>`<span class="badge badge-${getBadgeClass(k)}">${k}: ${v}</span>`).join('');
+}
+async function saveAttendance(){
+  if(!isAdmin){alertAdmin();return;}
+  const room = document.getElementById('attRoom').value;
+  const date = document.getElementById('attDate').value;
+  if(!room||!date){toastWarn('กรุณาเลือกห้องและวันที่');return;}
+  const list = students.filter(s=>s.room===room);
+  if(list.length===0){toastWarn('ไม่มีนักเรียน');return;}
+  // Remove old records for this room+date
+  attendances = attendances.filter(a=>!(a.room===room&&a.date===date));
+  const newRecs = list.map(s=>({
+    room, date,
+    studentId:s.id, studentNo:s.no, studentName:s.name,
+    status: document.getElementById('st_'+s.id)?.value||'มาเรียน',
+    note: document.getElementById('nt_'+s.id)?.value||''
+  }));
+  attendances.push(...newRecs);
+  saveLocalData();
+  // Setup lottery
+  lotteryPool = newRecs.filter(r=>r.status==='มาเรียน'||r.status==='มาสาย').map(r=>({no:r.studentNo,name:r.studentName}));
+  lotteryDrawn = [];
+  document.getElementById('lotteryCard').style.display='';
+  document.getElementById('lotteryStatus').textContent=`นักเรียนที่สามารถสุ่มได้: ${lotteryPool.length} คน`;
+  document.getElementById('lotteryDisplay').style.display='none';
+  // Push to sheet
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {method:'POST', body:JSON.stringify({action:'saveAttendance', records:newRecs})});
+    const d = await res.json();
+    if(d.success) addSyncLog('✅ บันทึกข้อมูลไปยัง Google Sheet สำเร็จ');
+    else addSyncLog('⚠️ บันทึก Google Sheet: '+d.error);
+  } catch(e){ addSyncLog('⚠️ ไม่สามารถบันทึก Google Sheet: offline'); }
+  toast('บันทึกการมาเรียนสำเร็จ '+list.length+' คน');
+}
+function clearAttendance(){
+  document.getElementById('attRoom').value='';
+  document.getElementById('attendanceBody').innerHTML='<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:16px;">เลือกห้องเรียนเพื่อแสดงรายชื่อ</td></tr>';
+  document.getElementById('attStats').innerHTML='';
+}
+
+// ============================================================
+// LOTTERY
+// ============================================================
+function drawLottery(){
+  const remaining = lotteryPool.filter(s=>!lotteryDrawn.find(d=>d.no===s.no));
+  if(remaining.length===0){ Swal.fire({icon:'info',title:'สุ่มครบแล้ว!',text:'นักเรียนทุกคนถูกสุ่มแล้ว',confirmButtonText:'ตกลง'}); return; }
+  const display = document.getElementById('lotteryDisplay');
+  display.style.display='';
+  display.innerHTML=`<div class="lottery-number spin">🎲</div><div class="lottery-name">กำลังสุ่ม...</div>`;
+  let count=0; const total=20;
+  const interval = setInterval(()=>{
+    const rand = remaining[Math.floor(Math.random()*remaining.length)];
+    display.innerHTML=`<div class="lottery-number">${rand.no}</div><div class="lottery-name">${rand.name}</div>`;
+    count++;
+    if(count>=total){
+      clearInterval(interval);
+      const chosen = remaining[Math.floor(Math.random()*remaining.length)];
+      lotteryDrawn.push(chosen);
+      display.innerHTML=`<div class="lottery-number lottery-reveal" style="color:#fbbf24;">${chosen.no}</div><div class="lottery-name lottery-reveal">${chosen.name}</div><div style="margin-top:10px;font-size:0.85rem;opacity:0.8;">🎉 ถูกเลือก! (เหลือ ${remaining.length-1} คน)</div>`;
+    }
+  }, 3000/total);
+}
+function resetLottery(){
+  lotteryDrawn=[];
+  document.getElementById('lotteryDisplay').style.display='none';
+  document.getElementById('lotteryStatus').textContent=`นักเรียนที่สามารถสุ่มได้: ${lotteryPool.length} คน`;
+  toast('รีเซ็ตการสุ่มแล้ว');
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function searchHistory(){
+  const name = document.getElementById('searchName').value.toLowerCase().trim();
+  const dateFrom = document.getElementById('searchDateFrom').value;
+  const dateTo = document.getElementById('searchDateTo').value;
+  const status = document.getElementById('searchStatus').value;
+  let result = [...attendances];
+  if(name) result=result.filter(r=>r.studentName.toLowerCase().includes(name)||r.studentId.includes(name));
+  if(dateFrom) result=result.filter(r=>r.date>=dateFrom);
+  if(dateTo) result=result.filter(r=>r.date<=dateTo);
+  if(status) result=result.filter(r=>r.status===status);
+  renderHistoryTable(result);
+}
+function clearSearch(){
+  ['searchName','searchDateFrom','searchDateTo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('searchStatus').value='';
+  renderHistoryTable([]);
+  document.getElementById('historyCount').textContent='';
+}
+function showAllHistory(){
+  renderHistoryTable([...attendances].sort((a,b)=>b.date.localeCompare(a.date)||a.room.localeCompare(b.room)));
+}
+function renderHistoryTable(data){
+  document.getElementById('historyCount').textContent=`พบ ${data.length} รายการ`;
+  document.getElementById('historyBody').innerHTML = data.length===0
+    ? '<tr><td colspan="7" style="text-align:center;padding:16px;color:#94a3b8;">ไม่มีข้อมูล</td></tr>'
+    : data.map(r=>`<tr>
+        <td>${r.room}</td><td>${r.date}</td><td>${r.studentNo}</td><td>${r.studentId}</td><td>${r.studentName}</td>
+        <td><span class="badge badge-${getBadgeClass(r.status)}">${r.status}</span></td>
+        <td>${r.note||''}</td>
+      </tr>`).join('');
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function renderStats(){
+  const today = new Date().toISOString().split('T')[0];
+  const monthInput = document.getElementById('statsMonth');
+  if(!monthInput.value) monthInput.value = today.slice(0,7);
+  const month = monthInput.value;
+
+  // Today stats per room
+  let todayHtml='';
+  rooms.forEach(room=>{
+    const recs=attendances.filter(a=>a.room===room&&a.date===today);
+    const total=students.filter(s=>s.room===room).length;
+    if(total===0)return;
+    const present=recs.filter(r=>r.status==='มาเรียน'||r.status==='มาสาย').length;
+    const pct=total?Math.round(present/total*100):0;
+    todayHtml+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f4ff;">
+      <span style="font-weight:600;">${room}</span>
+      <span>${present}/${total} <span style="color:#16a34a;font-size:0.82rem;">(${pct}%)</span></span>
+    </div>`;
+  });
+  document.getElementById('todayStats').innerHTML=todayHtml||'<p style="color:#94a3b8;font-size:0.85rem;">ไม่มีข้อมูลวันนี้</p>';
+
+  // Month stats
+  let monthHtml='';
+  rooms.forEach(room=>{
+    const recs=attendances.filter(a=>a.room===room&&a.date.startsWith(month));
+    const present=recs.filter(r=>r.status==='มาเรียน'||r.status==='มาสาย').length;
+    const total=recs.length;
+    const pct=total?Math.round(present/total*100):0;
+    monthHtml+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0fdf4;">
+      <span style="font-weight:600;">${room}</span>
+      <span>${present}/${total} <span style="color:#16a34a;font-size:0.82rem;">(${pct}%)</span></span>
+    </div>`;
+  });
+  document.getElementById('monthStats').innerHTML=monthHtml||'<p style="color:#94a3b8;font-size:0.85rem;">ไม่มีข้อมูลเดือนนี้</p>';
+
+  // Absent today
+  const absentRecs=attendances.filter(a=>a.date===today&&a.status==='ขาดเรียน');
+  let absentHtml='';
+  rooms.forEach(room=>{
+    const roomAbsent=absentRecs.filter(a=>a.room===room);
+    if(roomAbsent.length===0)return;
+    absentHtml+=`<div style="margin-bottom:8px;"><span style="font-weight:700;color:var(--danger);">${room}</span>: ${roomAbsent.map(a=>a.studentName).join(', ')}</div>`;
+  });
+  document.getElementById('absentToday').innerHTML=absentHtml||'<p style="color:#16a34a;font-size:0.85rem;">✅ ไม่มีนักเรียนขาดเรียนวันนี้</p>';
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function renderCharts(mode){
+  const ctx = document.getElementById('mainChart');
+  if(mainChart){ mainChart.destroy(); mainChart=null; }
+  const colors=['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
+  let labels=[], datasets=[];
+
+  if(mode==='daily'){
+    // Last 14 days
+    const days=[];
+    for(let i=13;i>=0;i--){
+      const d=new Date(); d.setDate(d.getDate()-i);
+      days.push(d.toISOString().split('T')[0]);
+    }
+    labels=days.map(d=>d.slice(5));
+    datasets=rooms.map((room,i)=>({
+      label:room,
+      backgroundColor:colors[i%colors.length]+'99',
+      borderColor:colors[i%colors.length],
+      borderWidth:2,
+      data:days.map(day=>{
+        const recs=attendances.filter(a=>a.room===room&&a.date===day&&(a.status==='มาเรียน'||a.status==='มาสาย'));
+        return recs.length;
+      })
+    }));
+  } else {
+    // Last 6 months
+    const months=[];
+    for(let i=5;i>=0;i--){
+      const d=new Date(); d.setMonth(d.getMonth()-i);
+      months.push(d.toISOString().slice(0,7));
+    }
+    labels=months;
+    datasets=rooms.map((room,i)=>({
+      label:room,
+      backgroundColor:colors[i%colors.length]+'99',
+      borderColor:colors[i%colors.length],
+      borderWidth:2,
+      data:months.map(mo=>{
+        const recs=attendances.filter(a=>a.room===room&&a.date.startsWith(mo)&&(a.status==='มาเรียน'||a.status==='มาสาย'));
+        return recs.length;
+      })
+    }));
+  }
+
+  mainChart = new Chart(ctx, {
+    type:'bar',
+    data:{labels,datasets},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true,title:{display:true,text:'จำนวนคนที่มาเรียน'}}}}
+  });
+}
+
+// ============================================================
+// SYNC
+// ============================================================
+function renderSyncInfo(){
+  document.getElementById('syncGSheetStatus').textContent = connectionStatus==='online'?'✅ ออนไลน์':'❌ ออฟไลน์';
+  document.getElementById('syncLastTime').textContent = lastSync ? lastSync.toLocaleTimeString('th-TH') : 'ยังไม่ได้ซิงค์';
+  document.getElementById('syncStudents').textContent = students.length;
+  document.getElementById('syncRecords').textContent = attendances.length;
+}
+function addSyncLog(msg){
+  const el=document.getElementById('syncLog');
+  const t=new Date().toLocaleTimeString('th-TH');
+  el.innerHTML=`<div style="color:#475569;">[${t}] ${msg}</div>`+el.innerHTML;
+}
+async function testConnection(){
+  setStatus('loading');
+  try {
+    const r=await fetch(APPS_SCRIPT_URL+'?action=ping',{method:'GET'});
+    if(r.ok){ setStatus('online'); addSyncLog('✅ เชื่อมต่อ Google Sheet สำเร็จ'); toast('เชื่อมต่อสำเร็จ!'); }
+    else { setStatus('offline'); addSyncLog('❌ เชื่อมต่อไม่ได้: '+r.status); }
+  } catch(e){ setStatus('offline'); addSyncLog('❌ ไม่สามารถเชื่อมต่อได้ (offline)'); }
+}
+function setStatus(s){
+  connectionStatus=s;
+  const dot=document.getElementById('statusDot');
+  const txt=document.getElementById('statusText');
+  if(s==='online'){ dot.style.cssText='background:#22c55e;box-shadow:0 0 6px #22c55e;'; txt.textContent='ออนไลน์'; }
+  else if(s==='offline'){ dot.style.cssText='background:#ef4444;box-shadow:0 0 6px #ef4444;'; txt.textContent='ออฟไลน์'; }
+  else { dot.style.cssText='background:#eab308;box-shadow:0 0 6px #eab308;'; txt.textContent='กำลังโหลด...'; }
+}
+async function loadFromSheet(){
+  setStatus('loading');
+  addSyncLog('📥 กำลังโหลดข้อมูลจาก Google Sheet...');
+  try {
+    const r=await fetch(APPS_SCRIPT_URL+'?action=getData');
+    const d=await r.json();
+    if(d.students){ students=d.students; }
+    if(d.rooms){ rooms=d.rooms; }
+    if(d.attendances){ attendances=d.attendances; }
+    saveLocalData(); populateRoomSelects(); renderStudentList();
+    setStatus('online'); lastSync=new Date();
+    document.getElementById('sidebarSync').textContent='🕐 '+lastSync.toLocaleTimeString('th-TH');
+    addSyncLog('✅ โหลดข้อมูลสำเร็จ: '+students.length+' นักเรียน, '+attendances.length+' บันทึก');
+    Swal.fire({icon:'success',title:'โหลดสำเร็จ!',text:'ข้อมูลอัปเดตจาก Google Sheet แล้ว',timer:2000,showConfirmButton:false});
+  } catch(e){
+    setStatus('offline');
+    addSyncLog('⚠️ โหลดไม่ได้ - ใช้ข้อมูลจาก local storage');
+    toastWarn('ใช้ข้อมูลในเครื่อง (Google Sheet ไม่ตอบสนอง)');
+  }
+}
+async function pushToSheet(){
+  if(!isAdmin){alertAdmin();return;}
+  addSyncLog('📤 กำลังอัปโหลดข้อมูลไปยัง Google Sheet...');
+  try {
+    const r=await fetch(APPS_SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'setData',students,rooms,attendances})});
+    const d=await r.json();
+    if(d.success){ lastSync=new Date(); addSyncLog('✅ อัปโหลดสำเร็จ'); toast('อัปโหลดสำเร็จ!'); }
+    else addSyncLog('❌ อัปโหลดไม่สำเร็จ: '+d.error);
+  } catch(e){ addSyncLog('❌ อัปโหลดไม่ได้ (offline)'); toastWarn('ไม่สามารถอัปโหลดได้'); }
+}
+
+// ============================================================
+// DOWNLOAD
+// ============================================================
+function downloadPDF(){
+  if(!window.jspdf){ toastWarn('กำลังโหลด PDF library...'); return; }
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape'});
+  doc.setFont('helvetica');
+  doc.setFontSize(16);
+  doc.text('Student Attendance Report', 14, 16);
+  doc.setFontSize(10);
+  doc.text('Export date: '+new Date().toLocaleDateString(), 14, 24);
+  const cols=['Room','Date','No.','ID','Name','Status','Note'];
+  const rows=attendances.map(a=>[a.room,a.date,a.studentNo,a.studentId,a.studentName,a.status,a.note||'']);
+  doc.autoTable({head:[cols],body:rows,startY:30,styles:{font:'helvetica',fontSize:8},headStyles:{fillColor:[30,64,175]}});
+  doc.save('attendance_report.pdf');
+  toast('ดาวน์โหลด PDF แล้ว');
+}
+function downloadCSV(){
+  const header='Room,Date,No,ID,Name,Status,Note\n';
+  const rows=attendances.map(a=>[a.room,a.date,a.studentNo,a.studentId,`"${a.studentName}"`,a.status,a.note||''].join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+header+rows],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='attendance_report.csv'; a.click();
+  URL.revokeObjectURL(url);
+  toast('ดาวน์โหลด CSV แล้ว');
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function toast(msg){ Swal.fire({toast:true,position:'top-end',icon:'success',title:msg,showConfirmButton:false,timer:2200,timerProgressBar:true}); }
+function toastWarn(msg){ Swal.fire({toast:true,position:'top-end',icon:'warning',title:msg,showConfirmButton:false,timer:2800}); }
+function alertAdmin(){ Swal.fire({icon:'warning',title:'สิทธิ์ไม่เพียงพอ',text:'ฟีเจอร์นี้ใช้ได้เฉพาะแอดมินเท่านั้น',confirmButtonText:'ตกลง'}); }
+</script>
+</body>
+</html>
